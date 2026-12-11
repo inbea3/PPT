@@ -83,18 +83,20 @@
 \section{表征与适应方法}
 \begin{frame}{触觉表征：保留 44 通道差异}
   \centering
-  \includegraphics[width=.81\linewidth,height=.69\textheight,keepaspectratio]{fig/feature_construction.png}
+  \includegraphics[width=.78\linewidth,height=.52\textheight,keepaspectratio]{fig/feature_construction.png}
   \par\vspace{.1em}
-  \small 每通道提取 7 类统计量，加入轨迹长度，得到\alert{$44\times7+1=309$ 维特征}。
-  \par\scriptsize 统计量覆盖均值、波动、峰值、接触比例和前后阶段变化；另准备 $64\times44$ 时序输入。
+  \large $\displaystyle \mathbf{x}=(\mathbf{s}_1,\ldots,\mathbf{s}_{44},\log(1+T))\in\mathbb{R}^{309}$
+  \par\vspace{.2em}\scriptsize \textbf{符号：}$\mathbf{s}_c\in\mathbb{R}^{7}$ 为第 $c$ 个通道的7项统计量，$T$ 为轨迹帧数；$44\times7+1=309$。
+  \par\scriptsize 统计量包括均值、标准差、最大值、90\%分位数、正压力比例及前后半段均值。
 \end{frame}
 
 \begin{frame}{两阶段参数适应与对照方法}
   \centering
-  \includegraphics[width=.94\linewidth,height=.61\textheight,keepaspectratio]{fig/adaptation_framework.png}
-  \par\vspace{.3em}
-  \small 先在已知物体上\alert{监督预训练}，再进行 Reptile 元训练；测试时只用支持集更新\alert{5步}。
-  \par\vspace{.25em}\scriptsize 监督预训练 1,800 步；Reptile 进行 1,000 次元迭代，每次 5 步任务内更新。等更新量监督对照额外训练 5,000 步。
+  \includegraphics[width=.90\linewidth,height=.47\textheight,keepaspectratio]{fig/adaptation_framework.png}
+  \par\vspace{.1em}
+  \large $\displaystyle \theta_{r+1}=\theta_r+\epsilon_r\bigl(\phi_r^{(5)}-\theta_r\bigr)$
+  \par\vspace{.1em}\scriptsize \textbf{符号：}$\theta_r$ 为第 $r$ 次元迭代的初始化；$\phi_r^{(5)}$ 为当前支持集上5步更新后的参数；$\epsilon_r$ 为元步长。
+  \par\scriptsize 先监督预训练1,800步，再执行1,000次元迭代；等更新量监督对照额外训练5,000步。
 \end{frame}
 
 \section{主要结果}
@@ -131,9 +133,9 @@
     \bottomrule
   \end{tabular}
   \end{table}
-  \vspace{.6em}
-  \normalsize 两者测试时均使用支持集更新\alert{5步}，且训练更新量匹配。
-  \par\vspace{.4em}\footnotesize 两种方法共享测试任务，先计算配对差，再汇总到物体折。
+  \vspace{.25em}
+  \normalsize $\displaystyle \Delta_K=\frac{1}{5}\sum_{f=1}^{5}\left(\overline A_{R,f,K}-\overline A_{C,f,K}\right)$
+  \par\vspace{.15em}\scriptsize \textbf{符号：}$K\in\{1,2,5\}$ 为每类支持轨迹数；$f$ 为物体折；$R$ 为预训练 Reptile，$C$ 为等更新量监督微调；$\overline A$ 为折内任务与训练重复的平均准确率。
 \end{frame}
 
 \begin{frame}{配对增益随支持轨迹数增加}
@@ -154,7 +156,7 @@
   \end{enumerate}
   \vspace{.3em}
   \begin{center}$\displaystyle \widehat\Delta_K=\frac{1}{33}\sum_{o=1}^{33}d_{o,K}$\end{center}
-  \footnotesize 按物体抽样可保留对象内的重复预测及方法配对关系。
+  \footnotesize \textbf{符号：}$d_{o,K}=\overline A_{R,o,K}-\overline A_{C,o,K}$；$o$ 为物理物体，$K\in\{1,2,5\}$ 为每类支持轨迹数。按物体抽样保留方法配对关系。
 \end{frame}
 
 \begin{frame}{区间估计：三种统计口径相互印证}
