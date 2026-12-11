@@ -1,6 +1,6 @@
 # 上海财经大学预答辩 Beamer 幻灯片
 
-基于提供的 `SUFE_Beamer_Template.zip`，按论文《面向未见物体的机器人触觉感知少样本适应研究》预答辩初稿制作。汇报人：穆京。成稿共 17 页，见 [`defense.pdf`](defense.pdf)。十分钟逐页答辩稿见 [`defense_script_10min.md`](defense_script_10min.md)。
+基于提供的 `SUFE_Beamer_Template.zip`，按论文《面向未见物体的机器人触觉感知少样本适应研究》预答辩初稿制作。汇报人：穆京。成稿共 20 页，见 [`defense.pdf`](defense.pdf)。十分钟逐页答辩稿见 [`defense_script_10min.md`](defense_script_10min.md)。
 
 ## 使用
 
