@@ -6,6 +6,7 @@
 
 - 主文件：`defense.tex`；编译器：XeLaTeX。
 - 本机可运行 `tectonic -X compile defense.tex --outdir build`，再将 `build/defense.pdf` 复制到根目录。
-- 仓库包含 GitHub Actions 自动编译配置；仓库公开发布前，请确认论文正文及图像可以公开。
+- 仓库包含 GitHub Actions 自动编译配置；每次推送后可在 Actions 页面下载自动生成的 PDF。
 
 `SUFE.sty` 与 `pic/sufe.png` 来自提供的 Beamer 模板。`fig/` 中的图来自论文工程。论文初稿中导师等信息仍为占位符，封面只填写已确认的汇报人姓名。
+
