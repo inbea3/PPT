@@ -1,0 +1,218 @@
+% !TEX program = xelatex
+\documentclass[aspectratio=169]{beamer}
+\usepackage{ctex,hyperref}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,booktabs,graphicx}
+\usepackage{SUFE}
+\AtBeginSection[]{}
+\AtBeginSubsection[]{}
+\graphicspath{{fig/}{pic/}}
+\author[穆京]{汇报人：穆京}
+\title[未见物体触觉少样本适应]{面向未见物体的机器人触觉感知少样本适应研究}
+\institute[上海财经大学]{上海财经大学统计与数据科学学院\\应用统计硕士学位论文预答辩}
+\date{2026年12月}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{normal text}{size=\large}
+
+\begin{document}
+\begin{frame}
+  \titlepage
+  \begin{center}\includegraphics[width=.31\linewidth]{pic/sufe.png}\end{center}
+\end{frame}
+
+\begin{frame}{汇报提纲}
+  \tableofcontents
+\end{frame}
+
+\section{研究问题与评价设计}
+\begin{frame}{研究问题：少量新交互能否帮助识别未见物体？}
+  \begin{itemize}
+    \item 机器人在遮挡或视觉不完整时需要利用触觉识别接触对象。
+    \item 新物体通常只有少量标注交互，触觉轨迹又存在时间相关性。
+    \item 本文考察：已知物体经验经少量支持轨迹更新后，能否迁移到\alert{物理上未见过的物体}？
+  \end{itemize}
+  \vspace{.5em}
+  \begin{block}{核心比较}
+    监督预训练 Reptile 与等更新量监督微调的参数适应收益；同时报告 Prototype 类方法的绝对识别率。
+  \end{block}
+\end{frame}
+
+\begin{frame}{数据审查：从压力帧到物理物体}
+  \begin{columns}[T]
+    \column{.54\textwidth}
+    \begin{itemize}
+      \item 1,120,116 帧、44 通道压力记录
+      \item 恢复 4,314 条完整交互轨迹
+      \item 排除 122 条负类轨迹，保留 4,192 条
+      \item 60 个物体--重量标签归并为 33 个物理物体
+    \end{itemize}
+    \column{.43\textwidth}
+    \includegraphics[width=\linewidth]{fig/data_audit.png}
+  \end{columns}
+  \vspace{.2em}\scriptsize 数据来源：TUM-ICS Hide-and-Seek；数量与筛选规则见论文第3章。
+\end{frame}
+
+\begin{frame}{未见物体的五折评价协议}
+  \begin{columns}[T]
+    \column{.50\textwidth}
+    \includegraphics[width=\linewidth]{fig/object_folds.png}
+    \column{.47\textwidth}
+    \begin{itemize}
+      \item 33 个物理物体分为 7、7、7、6、6 五折。
+      \item 每轮一折作测试，其余物体用于训练。
+      \item 同一物体的重量变体不跨训练与测试折。
+      \item 以\alert{完整轨迹}为样本，以\alert{物理物体}为推广单位。
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{少样本任务与统计单位}
+  \begin{itemize}
+    \item 5 类任务；每类支持集为 1、2 或 5 条轨迹，查询集固定为 5 条。
+    \item 每折、每次独立训练、每种支持规模抽取 100 个测试任务；共 5 折、3 次训练。
+    \item 任务重复抽取自同一批 33 个物体，\alert{1,500 个任务不等于 1,500 个独立物体}。
+    \item 保留 225,000 条查询预测，用物体级整群自助法、物体聚类 GEE 与逐一删除物体分析检验稳健性。
+  \end{itemize}
+\end{frame}
+
+\section{表征与适应方法}
+\begin{frame}{触觉表征：保留 44 通道差异}
+  \begin{columns}[T]
+    \column{.53\textwidth}
+    \includegraphics[width=\linewidth]{fig/feature_construction.png}
+    \column{.44\textwidth}
+    \begin{itemize}
+      \item 每通道提取均值、标准差、峰值、90\% 分位数、正压力比例和前后半段均值。
+      \item $44\times7+1=309$ 维统计特征，含对数轨迹长度。
+      \item 另构建 $64\times44$ 时序输入，用于动态模型比较。
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{两阶段参数适应与对照方法}
+  \begin{columns}[T]
+    \column{.50\textwidth}
+    \includegraphics[width=\linewidth]{fig/adaptation_framework.png}
+    \column{.47\textwidth}
+    \begin{enumerate}
+      \item 在已知物体上监督预训练 309--128--64 编码器。
+      \item 对 1、2、5-shot 分别进行 Reptile 元训练。
+      \item 测试时仅用当前任务支持集更新 5 步，在独立查询集评估。
+    \end{enumerate}
+  \end{columns}
+  \vspace{.2em}\small 对照：普通及等更新量监督微调、Prototype、ProtoNet、MetaBaseline、从零 Reptile。
+\end{frame}
+
+\section{主要结果}
+\begin{frame}{总体结果：Prototype 绝对准确率更高}
+  \small
+  \begin{table}
+  \centering
+  \begin{tabular}{lccc}
+    \toprule
+    方法 & 1-shot & 2-shot & 5-shot\\
+    \midrule
+    等更新量监督表征 + Prototype & \textbf{56.07\%} & \textbf{64.12\%} & 71.34\%\\
+    MetaBaseline + Prototype & 54.27\% & 63.65\% & \textbf{72.47\%}\\
+    \midrule
+    等更新量监督训练 + 微调 & 47.57\% & 53.34\% & 55.91\%\\
+    从零 Reptile + 微调 & 29.66\% & 30.29\% & 30.30\%\\
+    Pretrain-Reptile + 微调 & \textbf{54.43\%} & \textbf{61.24\%} & \textbf{66.47\%}\\
+    \bottomrule
+  \end{tabular}
+  \end{table}
+  \vspace{.3em}\footnotesize Prototype 不更新参数；跨机制比较报告绝对准确率，参数适应收益需与同类微调方法比较。
+\end{frame}
+
+\begin{frame}{主要配对比较：Reptile 优于等更新量监督微调}
+  \begin{table}
+  \centering
+  \begin{tabular}{lccc}
+    \toprule
+    支持规模 & 准确率差（百分点） & 折级描述性 95\% 区间 & 正向折数\\
+    \midrule
+    1-shot & +6.87 & [5.85, 7.89] & 5/5\\
+    2-shot & +7.90 & [6.66, 9.19] & 5/5\\
+    5-shot & +10.56 & [8.05, 13.04] & 5/5\\
+    \bottomrule
+  \end{tabular}
+  \end{table}
+  \vspace{.5em}
+  \begin{itemize}
+    \item 物体等权分析分别有 30/33、32/33、29/33 个物体呈正向差值。
+    \item 区间描述当前五组物体的异质性，未包含方法选择的不确定性。
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{稳健性：三种统计口径方向一致}
+  \small
+  \begin{table}
+  \centering
+  \begin{tabular}{lccc}
+    \toprule
+    汇总方式 & 1-shot & 2-shot & 5-shot\\
+    \midrule
+    折等权自助法 & 6.87 [5.85, 7.89] & 7.90 [6.66, 9.19] & 10.56 [8.05, 13.04]\\
+    物体等权自助法 & 6.91 & 7.99 & 10.62\\
+    物体聚类 GEE & 6.87 [4.91, 8.82] & 7.90 [5.93, 9.86] & 10.56 [7.45, 13.68]\\
+    \bottomrule
+  \end{tabular}
+  \end{table}
+  \vspace{.4em}
+  \begin{itemize}
+    \item 逐一删除任一物体后，三种设置的物体等权差值仍保持正向。
+    \item 33 个独立物体仍限制对更广泛新物体总体的推断。
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{支持样本数与更新范围的补充实验}
+  \begin{itemize}
+    \item 固定同一个 5-shot 元初始化，测试支持集从每类 1 条增至 2 条，准确率增加 6.31 个百分点；从 2 条增至 5 条，再增加 4.94 个百分点。
+    \item 仅更新分类头已接近全模型更新；全模型额外提高 0.22、1.05、1.07 个百分点。
+    \item 分别训练的 1、2、5-shot 主结果还包含初始化变化，不能直接视为新增轨迹的独立收益。
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{表征消融：通道差异重要，动态模型未领先}
+  \small
+  \begin{table}
+  \centering
+  \begin{tabular}{lccc}
+    \toprule
+    MetaBaseline 输入 & 1-shot & 2-shot & 5-shot\\
+    \midrule
+    309 维通道统计 & 54.27\% & 63.65\% & 72.47\%\\
+    8 维通道平均 & 35.50\% & 39.84\% & 45.62\%\\
+    $64\times44$ 时序 CNN & 48.10\% & 56.48\% & 64.05\%\\
+    统计与时序融合 & 52.36\% & 61.89\% & 70.97\%\\
+    \bottomrule
+  \end{tabular}
+  \end{table}
+  \vspace{.3em}\footnotesize 309 维与 8 维同时改变信息内容和维数；当前比较不能单独证明物理空间拓扑的作用。动态比较只适用于所测试的模型与配置。
+\end{frame}
+
+\section{结论与后续工作}
+\begin{frame}{研究结论与边界}
+  \begin{enumerate}
+    \item 物理物体隔离的评价协议可避免重量变体跨折与帧级拆分造成的乐观偏差。
+    \item 在当前配置下，预训练 Reptile 相对等更新量监督微调有平均优势；Prototype 类方法绝对准确率更高。
+    \item 44 通道统计信息对识别有帮助；现有时序模型未超过统计表征。
+  \end{enumerate}
+  \vspace{.5em}
+  \begin{block}{解释边界}
+    候选方法曾在同一五折物体上探索；结论尚需冻结方案后用新物体独立确认。结果针对触觉识别，不能直接外推到控制策略。
+  \end{block}
+\end{frame}
+
+\begin{frame}{后续工作}
+  \begin{itemize}
+    \item 增加\alert{独立物理物体}，为模型选择与最终测试保留不同对象。
+    \item 依据真实传感器布局研究通道关系，尝试与接触事件对齐的动态表示。
+    \item 研究按预测不确定性决定新增交互，并在闭环机器人任务中检验识别收益与交互成本。
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[plain]
+  \centering\Huge 谢谢各位老师\\[1em]\Large 敬请批评指正
+\end{frame}
+\end{document}
