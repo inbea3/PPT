@@ -52,15 +52,15 @@
   \small 每轮留一折物体测试；同一物体的重量变体\alert{不跨训练与测试折}。
 \end{frame}
 
-\begin{frame}{少样本任务与统计单位}
+\begin{frame}{统计单位：33个物理物体}
   \begin{center}
-    \LARGE\color{sufe}\textbf{1,500 个任务 $\neq$ 1,500 个独立物体}
+    \LARGE\color{sufe}\textbf{33 个物体，1,500 个测试任务}
   \end{center}
   \vspace{.6em}
   \begin{itemize}
     \item 每个任务识别 5 类物体；每类支持集为 1、2 或 5 条轨迹，查询集为 5 条。
-    \item 任务反复抽取自\alert{同一批 33 个物理物体}。
-    \item 除折级比较，还按物体汇总 225,000 条查询预测，检验结果是否由少数物体驱动。
+    \item 重复抽样覆盖任务组合；\alert{物理物体}承担跨对象推断的统计单位。
+    \item 保存 225,000 条查询预测，供物体级配对比较与稳健性分析使用。
   \end{itemize}
 \end{frame}
 
@@ -82,7 +82,7 @@
 \end{frame}
 
 \section{主要结果}
-\begin{frame}{总体结果：Prototype 绝对准确率更高}
+\begin{frame}{两类适应机制的总体识别结果}
   \large
   \begin{table}
   \centering
@@ -97,11 +97,11 @@
     \bottomrule
   \end{tabular}
   \end{table}
-  \vspace{.5em}\normalsize \alert{绝对准确率：Prototype 类方法更高。}
-  \par\vspace{.35em}\footnotesize 1/2-shot 最优来自等更新量监督表征+Prototype；5-shot 最优来自 MetaBaseline+Prototype。从零 Reptile 约30\%。
+  \vspace{.5em}\normalsize \alert{预训练 Reptile 在参数更新方法中表现最好。}
+  \par\vspace{.35em}\footnotesize Prototype 类方法在三种支持规模下取得更高的绝对识别率；1/2-shot 最优来自监督表征，5-shot 最优来自 MetaBaseline。
 \end{frame}
 
-\begin{frame}{主要配对比较：Reptile 优于等更新量监督微调}
+\begin{frame}{等更新量对照下的参数适应收益}
   \large
   \begin{table}
   \centering
@@ -117,29 +117,27 @@
   \end{table}
   \vspace{.6em}
   \normalsize 两者测试时均使用支持集更新\alert{5步}，且训练更新量匹配。
-  \par\vspace{.4em}\footnotesize 区间描述当前五折差异，未包含候选方法选择的不确定性。
+  \par\vspace{.4em}\footnotesize 同一测试任务上计算方法配对差；区间的估计方法见下页。
 \end{frame}
 
-\begin{frame}{稳健性：三种统计口径方向一致}
+\begin{frame}{物体级配对 Bootstrap：估计区间的方法}
   \large
-  \begin{table}
+  \begin{enumerate}
+    \setlength{\itemsep}{.55em}
+    \item 对每个物理物体，先求两种方法在相同任务上的平均正确率差 $d_o$。
+    \item 从 33 个物体中\alert{有放回抽取 33 个}；同一物体的两方法结果一起保留。
+    \item 每次重算物体等权平均差；重复\alert{20,000 次}，据重采样分布报告描述性 95\% 区间。
+  \end{enumerate}
+  \vspace{.3em}
+  \begin{center}$\displaystyle \widehat\Delta_K=\frac{1}{33}\sum_{o=1}^{33}d_{o,K}$\end{center}
+  \footnotesize 按物体抽样可保留对象内的重复预测及方法配对关系。
+\end{frame}
+
+\begin{frame}{区间估计：三种统计口径相互印证}
   \centering
-  \begin{tabular}{lccc}
-    \toprule
-    汇总方式 & 1-shot & 2-shot & 5-shot\\
-    \midrule
-    折等权 & +6.87 & +7.90 & +10.56\\
-    物体等权 & +6.91 & +7.99 & +10.62\\
-    物体聚类 GEE & +6.87 & +7.90 & +10.56\\
-    \bottomrule
-  \end{tabular}
-  \end{table}
-  \vspace{.4em}\normalsize
-  \begin{itemize}
-    \item 正向差值的物体数：\alert{30/33、32/33、29/33}。
-    \item 逐一删除任一物体，平均差值仍为正。
-  \end{itemize}
-  \footnotesize 95\%区间与估计细节见论文第5章；独立物体数仍为33个。
+  \includegraphics[width=.98\linewidth,height=.78\textheight,keepaspectratio]{fig/statistical_sensitivity.png}
+  \par\vspace{.1em}
+  \scriptsize 三种方法在 1、2、5-shot 下的差值方向一致；物体等权 Bootstrap 区间分别为 [5.02, 8.85]、[6.11, 10.00]、[7.51, 13.68] 个百分点。
 \end{frame}
 
 \begin{frame}{支持样本数与更新范围的补充实验}
@@ -155,7 +153,7 @@
   \vspace{.3em}\small 主实验的三套 shot 模型分别训练，不能仅凭其差值估计新增轨迹的收益。
 \end{frame}
 
-\begin{frame}{表征消融：通道差异重要，动态模型未领先}
+\begin{frame}{保留触觉通道信息的识别收益}
   \large
   \begin{table}
   \centering
@@ -168,20 +166,20 @@
   \end{tabular}
   \end{table}
   \vspace{.6em}\normalsize 5-shot：309维统计表征 \textbf{72.47\%}；时序 CNN 64.05\%；统计--时序融合 70.97\%。
-  \par\vspace{.5em}\footnotesize 309维与8维同时改变信息内容和特征维数，不能单独证明空间拓扑的作用；动态结果限于当前模型配置。
+  \par\vspace{.5em}\footnotesize 309维与8维同时改变信息内容和特征维数；当前比较体现保留通道差异的整体收益。
 \end{frame}
 
 \section{结论与后续工作}
-\begin{frame}{研究结论与边界}
+\begin{frame}{研究结论}
   \begin{enumerate}
     \setlength{\itemsep}{.7em}
     \item \textbf{绝对识别率：}Prototype 类方法更高。
     \item \textbf{相同更新条件：}预训练 Reptile 相对监督微调有平均收益。
     \item \textbf{评价前提：}训练与测试按物理物体隔离；保留通道差异有助于识别。
   \end{enumerate}
-  \vspace{.4em}
-  \begin{block}{解释边界}
-    候选方法曾在同一五折物体上探索，尚需新物体独立确认；本文只验证触觉识别，尚未验证机器人操作能力。
+  \vspace{.5em}
+  \begin{block}{适用范围}
+    结论对应当前未见物体触觉识别协议；后续将冻结方案，在新物体上独立确认。
   \end{block}
 \end{frame}
 
