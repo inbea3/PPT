@@ -24,19 +24,92 @@
   \tableofcontents
 \end{frame}
 
-\section{研究问题与评价设计}
-\begin{frame}{研究问题：少量新交互能否帮助识别未见物体？}
-  \large 遇到新物体时，机器人通常只有\alert{少量带标签的触觉轨迹}。
-  \vspace{1em}
-  \begin{enumerate}
-    \setlength{\itemsep}{1.1em}
-    \item \textbf{识别率：}哪类方法能更准确地识别未见物体？
-    \item \textbf{适应收益：}在相同参数更新条件下，元训练是否优于普通监督训练？
-  \end{enumerate}
-  \vspace{.5em}
-  \small 评价围绕三个层次展开：\alert{物理物体隔离、配对方法比较、物体级区间估计}。
+\section{背景与问题}
+\begin{frame}{研究背景：视觉受限时的机器人触觉识别}
+  \large 机器人通过接触压力获得物体的形状、材料与受力信息。
+  \vspace{.7em}
+  \begin{itemize}
+    \setlength{\itemsep}{.55em}
+    \item 遮挡、弱光或视野外接触时，视觉信息可能不完整。
+    \item 新物体的标注触觉轨迹需要真实交互采集，数量通常有限。
+    \item 任务目标因此从\alert{识别训练过的类别}延伸到\alert{用少量新交互识别未见物体}。
+  \end{itemize}
+  \vspace{.3em}\footnotesize 背景依据：Dahiya 等（2010）、Kappassov 等（2015）、Luo 等（2017）；应用与数据见 Fu 等（2026）。
 \end{frame}
 
+\begin{frame}{触觉感知研究现状}
+  \normalsize
+  \begin{table}
+  \centering
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{p{3.25cm}p{7.65cm}}
+    \toprule
+    代表方向 & 已有进展及与本文的关系\\
+    \midrule
+    HAS 数据\newline Fu 等（2026） & 分布式皮肤用于视觉受限条件下的物体与重量识别；提供真实机器人数据。\\
+    表征迁移\newline Zambelli 等（2021）；Guzey 等（2023） & 自监督或跨模态预训练降低下游标注需求，重点研究表征或操作策略。\\
+    触觉少样本\newline Zhao 等（2026） & 将特征优化与原型分类结合，研究未见形状、材料的少样本识别。\\
+    \bottomrule
+  \end{tabular}
+  \end{table}
+  \vspace{.25em}\footnotesize 传感器、输出目标和评价协议不同，此处概括研究路线，不直接比较准确率。
+\end{frame}
+
+\begin{frame}{少样本学习与元学习研究现状}
+  \normalsize
+  \begin{table}
+  \centering
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{p{3.2cm}p{3.8cm}p{3.8cm}}
+    \toprule
+    路线 & 测试时如何利用支持集 & 对本文实验的启发\\
+    \midrule
+    度量式\newline Prototype、MetaBaseline & 由支持集建立类别原型 & 绝对识别率对照\\
+    优化式\newline MAML、Reptile & 学习可快速更新的参数初始化 & 参数适应收益\\
+    监督迁移\newline Chen、Tian 等 & 学习判别表征，再适应新类 & 强基线与预算匹配\\
+    \bottomrule
+  \end{tabular}
+  \end{table}
+  \vspace{.3em}\footnotesize 代表文献：Snell 等（2017）；Finn 等（2017）；Nichol 等（2018）；Chen 等（2019，2021）；Tian 等（2020）。
+\end{frame}
+
+\begin{frame}{本研究针对的评价空白}
+  \begin{enumerate}
+    \setlength{\itemsep}{.7em}
+    \item \textbf{未见对象如何定义：}同一物体的不同重量标签必须作为一个物理对象划分。
+    \item \textbf{元训练收益如何识别：}在监督预训练、测试更新步数和额外训练更新量匹配后比较方法。
+    \item \textbf{不确定性如何估计：}大量少样本任务复用有限物体，区间应尊重物体层级与方法配对。
+  \end{enumerate}
+  \vspace{.35em}\small 本文在同一真实机器人分布式触觉数据上，把\alert{任务定义、方法对照与统计单位}放进统一协议。
+\end{frame}
+
+\begin{frame}{问题定义：未见物体的5类少样本任务}
+  \begin{center}
+  \large $\displaystyle \mathcal O_{\mathrm{tr}}\cap\mathcal O_{\mathrm{te}}=\varnothing,\qquad
+  \tau=(\mathcal S_{\tau},\mathcal Q_{\tau}),\quad
+  |\mathcal S_{\tau}|=5K,\quad |\mathcal Q_{\tau}|=25$
+  \end{center}
+  \vspace{.3em}
+  \begin{itemize}
+    \item 训练物体与测试物体隔离；每个测试任务从新物体中选择5类。
+    \item 每类提供 $K\in\{1,2,5\}$ 条支持轨迹，另用5条查询轨迹评价。
+    \item 模型仅凭当前支持集形成预测或完成5步参数更新。
+  \end{itemize}
+  \footnotesize \textbf{符号：}$\mathcal O_{\mathrm{tr}}$、$\mathcal O_{\mathrm{te}}$ 为训练、测试物理物体集合；$\mathcal S_{\tau}$、$\mathcal Q_{\tau}$ 为任务 $\tau$ 的支持集、查询集；$K$ 为每类支持轨迹数。
+\end{frame}
+
+\begin{frame}{研究问题与验证路径}
+  \begin{enumerate}
+    \setlength{\itemsep}{.62em}
+    \item 数据能否形成\alert{物理物体隔离}的少样本任务？
+    \item 哪些触觉信息有助于区分未见物体？
+    \item 相对等更新量监督微调，参数级元训练带来多大收益？
+    \item 观察到的差异在物体级分析中是否稳定？
+  \end{enumerate}
+  \vspace{.25em}\small 相应证据：数据审查与五折协议、通道与时序表示、配对方法比较、物体级区间估计。
+\end{frame}
+
+\section{数据与协议}
 \begin{frame}{数据审查：从压力帧到物理物体}
   \centering
   \includegraphics[width=.96\linewidth,height=.68\textheight,keepaspectratio]{fig/data_audit.png}
